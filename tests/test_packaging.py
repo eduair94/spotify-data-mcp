@@ -20,10 +20,19 @@ def test_versions_match():
     version = _pyproject_version()
     assert checkleaked_spotify_mcp.__version__ == version
     assert manifest["version"] == version
-    assert manifest["packages"][0]["version"] == version
-    assert manifest["packages"][0]["identifier"] == "checkleaked-spotify-mcp"
-    oci = [p for p in manifest["packages"] if p["registryType"] == "oci"]
-    assert [p["identifier"] for p in oci] == [f"ghcr.io/eduair94/spotify-data-mcp:{version}"]
+    # Only what is really published: the image. Add the PyPI package here once it exists there.
+    packages = [(p["registryType"], p["identifier"]) for p in manifest["packages"]]
+    assert packages == [("oci", f"ghcr.io/eduair94/spotify-data-mcp:{version}")]
+
+
+def test_install_commands_name_this_release():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    extension = (ROOT / "gemini-extension.json").read_text(encoding="utf-8")
+    source = "git+https://github.com/eduair94/spotify-data-mcp@v"
+    for text in (readme, extension):
+        tags = re.findall(re.escape(source) + r"([0-9.]+[0-9])", text)
+        assert tags and set(tags) == {_pyproject_version()}
+    assert not re.search(r"(uvx|pip install) checkleaked-spotify-mcp", readme)
 
 
 def test_image_label_names_the_server():
