@@ -20,19 +20,22 @@ def test_versions_match():
     version = _pyproject_version()
     assert checkleaked_spotify_mcp.__version__ == version
     assert manifest["version"] == version
-    # Only what is really published: the image. Add the PyPI package here once it exists there.
-    packages = [(p["registryType"], p["identifier"]) for p in manifest["packages"]]
-    assert packages == [("oci", f"ghcr.io/eduair94/spotify-data-mcp:{version}")]
+    # Only what release.yml really publishes.
+    packages = [(p["registryType"], p["identifier"], p.get("version")) for p in manifest["packages"]]
+    assert packages == [
+        ("pypi", "checkleaked-spotify-mcp", version),
+        ("oci", f"ghcr.io/eduair94/spotify-data-mcp:{version}", None),
+    ]
 
 
-def test_install_commands_name_this_release():
+def test_install_commands_name_the_pypi_package():
+    project = re.search(r'^name = "([^"]+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"), re.MULTILINE).group(1)
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    extension = (ROOT / "gemini-extension.json").read_text(encoding="utf-8")
-    source = "git+https://github.com/eduair94/spotify-data-mcp@v"
-    for text in (readme, extension):
-        tags = re.findall(re.escape(source) + r"([0-9.]+[0-9])", text)
-        assert tags and set(tags) == {_pyproject_version()}
-    assert not re.search(r"(uvx|pip install) checkleaked-spotify-mcp", readme)
+    extension = json.loads((ROOT / "gemini-extension.json").read_text(encoding="utf-8"))
+    installed = re.findall(r"(?:uvx|pip install) ([a-z][a-z0-9-]+)", readme)
+    assert installed and set(installed) == {project}
+    assert extension["version"] == _pyproject_version()
+    assert [s["args"] for s in extension["mcpServers"].values() if s.get("command") == "uvx"] == [[project]]
 
 
 def test_image_label_names_the_server():

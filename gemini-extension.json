@@ -1,13 +1,11 @@
 {
   "name": "spotify-data",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Spotify play counts, monthly listeners and charts. Unofficial. Needs a key; the free trial needs no card.",
   "mcpServers": {
     "spotify-data": {
       "command": "uvx",
       "args": [
-        "--from",
-        "git+https://github.com/eduair94/spotify-data-mcp@v0.1.1",
         "checkleaked-spotify-mcp"
       ]
     }

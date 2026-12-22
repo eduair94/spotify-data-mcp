@@ -1,9 +1,14 @@
 # Changelog
 
+## 0.1.2 - 2026-12-22
+
+- First release on PyPI: `uvx checkleaked-spotify-mcp` or `pip install checkleaked-spotify-mcp`. The server and its tools
+  are the same as in 0.1.1.
+
 ## Documentation, 2026-12-22
 
 - Fixed: the install commands named a PyPI package that was never published. The local server now installs from this
-  repository's release tag, or runs with Docker. If you installed `checkleaked-spotify-mcp` from PyPI, it was not ours.
+  repository's release tag, or runs with Docker.
 - An Agent Skill, a Claude Code plugin and a Gemini CLI extension.
 
 ## Hosted server, 2026-11-26
