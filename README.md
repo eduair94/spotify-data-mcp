@@ -3,6 +3,8 @@
 <!-- mcp-name: cc.checkleaked/spotify-data -->
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/eduair94/spotify-data-mcp/blob/main/LICENSE)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-eduair94-spotify-data-mcp-708fa193/badge.svg)](https://www.tensorblock.co/mcp/servers/github-eduair94-spotify-data-mcp-708fa193)
+
 
 An [MCP](https://modelcontextprotocol.io) server that lets AI assistants (Claude Desktop,
 Claude Code, Cursor, VS Code and other MCP clients) look up Spotify data: **track play
