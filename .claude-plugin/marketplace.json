@@ -1,0 +1,15 @@
+{
+  "name": "spotify-data",
+  "owner": { "name": "CheckLeaked", "url": "https://spotify.checkleaked.cc" },
+  "metadata": { "description": "Spotify play counts, listeners and charts for Claude Code. Unofficial." },
+  "plugins": [
+    {
+      "name": "spotify-data",
+      "source": "./",
+      "description": "Agent Skill: Spotify play counts, monthly listeners, charts, stream history and ISRC lookup through the unofficial Spotify Data API.",
+      "version": "1.0.0",
+      "category": "productivity",
+      "homepage": "https://spotify.checkleaked.cc/spotify-mcp-server"
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+name: Agent Skill
+
+# Tests skills/spotify-data and publishes it as a zip on the fixed `skill` release, so this link never changes:
+# https://github.com/eduair94/spotify-data-mcp/releases/download/skill/spotify-data-skill.zip
+
+on:
+  push:
+    branches: [main]
+    paths: ['skills/**', '.claude-plugin/**', '.github/workflows/skill.yml']
+  pull_request:
+    paths: ['skills/**', '.claude-plugin/**', '.github/workflows/skill.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.10', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Frontmatter
+        run: |
+          python - <<'PY'
+          import re
+          text = open('skills/spotify-data/SKILL.md', encoding='utf-8').read()
+          front = re.match(r'^---\n(.*?)\n---\n', text, re.S).group(1)
+          assert re.search(r'^name: (.+)$', front, re.M).group(1).strip() == 'spotify-data'
+          assert len(re.search(r'^description: (.+)$', front, re.M).group(1)) <= 1024
+          PY
+      - name: Every tool the skill names exists on the live server
+        working-directory: skills/spotify-data
+        run: |
+          python -I scripts/spotify-data.py tools > /tmp/tools.json
+          python - <<'PY'
+          import json, re
+          live = {tool['name'] for tool in json.load(open('/tmp/tools.json'))}
+          named = set(re.findall(r'`((?:get|isrc)_[a-z_]+|search)', open('SKILL.md', encoding='utf-8').read()))
+          assert named and named <= live, named - live
+          PY
+      - name: Answers and refusals
+        working-directory: skills/spotify-data
+        run: |
+          code=0; python -I scripts/spotify-data.py call get_chart > bad.json || code=$?
+          test "$code" = 1 && grep -q 'SPOTIFY_API_KEY' bad.json
+          code=0; SPOTIFY_API_KEY=sapi_wrong python -I scripts/spotify-data.py call get_chart country=br > bad.json || code=$?
+          test "$code" = 2 && grep -q 'INVALID_API_KEY' bad.json
+
+  release:
+    name: Publish zip
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd skills && zip -r -X ../spotify-data-skill.zip spotify-data)
+          gh release view skill > /dev/null 2>&1 || gh release create skill --title "Agent Skill (always current)" --latest=false \
+            --notes "Upload spotify-data-skill.zip in Claude (Settings > Capabilities > Skills) or any client that accepts skill zips. Rebuilt on every change to skills/."
+          gh release upload skill spotify-data-skill.zip --clobber

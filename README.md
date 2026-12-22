@@ -2,8 +2,6 @@
 
 <!-- mcp-name: cc.checkleaked/spotify-data -->
 
-[![PyPI](https://img.shields.io/pypi/v/checkleaked-spotify-mcp)](https://pypi.org/project/checkleaked-spotify-mcp/)
-[![Python](https://img.shields.io/pypi/pyversions/checkleaked-spotify-mcp)](https://pypi.org/project/checkleaked-spotify-mcp/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/eduair94/spotify-data-mcp/blob/main/LICENSE)
 
 An [MCP](https://modelcontextprotocol.io) server that lets AI assistants (Claude Desktop,
@@ -12,14 +10,17 @@ counts, artist monthly listeners, world rank and top cities, Top 200 and viral c
 country, albums and playlists with per-track play counts, search, ISRC lookup, and genres,
 moods and BPM**.
 
-It runs on your machine and calls the
+It is hosted, so there is nothing to install, or it runs on your machine. Either way it calls the
 [CheckLeaked Spotify Data API](https://spotify.checkleaked.cc) with **your own API key**.
 A free trial key needs no card. Step-by-step guide:
 [spotify.checkleaked.cc/spotify-mcp-server](https://spotify.checkleaked.cc/spotify-mcp-server).
 
 ```bash
-uvx checkleaked-spotify-mcp
-# or, with Docker
+# hosted, nothing to install
+claude mcp add --transport http spotify-data https://spotify-proxy.checkleaked.cc/mcp --header "Authorization: Bearer your-api-key"
+# on your machine, with uv
+uvx --from git+https://github.com/eduair94/spotify-data-mcp@v0.1.1 checkleaked-spotify-mcp
+# on your machine, with Docker
 docker run -i --rm -e SPOTIFY_API_KEY=your-api-key ghcr.io/eduair94/spotify-data-mcp
 ```
 
@@ -55,15 +56,15 @@ to override that.
 
 ## 2. Add it to your MCP client
 
-The server is published on PyPI and runs with [`uvx`](https://docs.astral.sh/uv/) (part of
-`uv`; install it with `pip install uv` or see the
-[uv install guide](https://docs.astral.sh/uv/getting-started/installation/)). `uvx`
-downloads the package into a cached, isolated environment on first use. Replace
-`your-api-key` with your key in the snippets below.
+The local server runs with [`uvx`](https://docs.astral.sh/uv/) (part of `uv`; see the
+[uv install guide](https://docs.astral.sh/uv/getting-started/installation/)), which takes it from
+this repository's release tag and keeps it in an isolated environment. It needs `git`. **It is not on
+PyPI**: a package with this name there is not ours. Replace `your-api-key` with your key in the
+snippets below.
 
 ### No install: the hosted server (Claude.ai, ChatGPT, any remote MCP client)
 
-The same 12 tools, plus a `fetch` tool for ChatGPT, are also hosted at `https://spotify-proxy.checkleaked.cc/mcp` (Streamable
+The same 12 tools, plus a `fetch` tool for ChatGPT and two daily-history tools, are also hosted at `https://spotify-proxy.checkleaked.cc/mcp` (Streamable
 HTTP). It takes any of the keys above: keys from spotify.checkleaked.cc (they start with `sapi_`)
 are spent on the direct API, and any other key on RapidAPI's spotify81 listing, so a RapidAPI
 subscription works too. Add `&provider=direct` or `&provider=rapidapi` to the URL to choose.
@@ -102,7 +103,7 @@ Edit `claude_desktop_config.json` (Settings > Developer > Edit Config; macOS:
   "mcpServers": {
     "spotify-data": {
       "command": "uvx",
-      "args": ["checkleaked-spotify-mcp"],
+      "args": ["--from", "git+https://github.com/eduair94/spotify-data-mcp@v0.1.1", "checkleaked-spotify-mcp"],
       "env": {
         "SPOTIFY_API_KEY": "your-api-key"
       }
@@ -117,7 +118,7 @@ macOS / Linux or `where uvx` on Windows).
 ### Claude Code
 
 ```bash
-claude mcp add spotify-data -s user -e SPOTIFY_API_KEY=your-api-key -- uvx checkleaked-spotify-mcp
+claude mcp add spotify-data -s user -e SPOTIFY_API_KEY=your-api-key -- uvx --from git+https://github.com/eduair94/spotify-data-mcp@v0.1.1 checkleaked-spotify-mcp
 ```
 
 ### Cursor
@@ -129,7 +130,7 @@ Add to `~/.cursor/mcp.json` (all projects) or `.cursor/mcp.json` (one project):
   "mcpServers": {
     "spotify-data": {
       "command": "uvx",
-      "args": ["checkleaked-spotify-mcp"],
+      "args": ["--from", "git+https://github.com/eduair94/spotify-data-mcp@v0.1.1", "checkleaked-spotify-mcp"],
       "env": {
         "SPOTIFY_API_KEY": "your-api-key"
       }
@@ -156,7 +157,7 @@ Add to `.vscode/mcp.json`. VS Code asks for the key once and stores it securely:
     "spotify-data": {
       "type": "stdio",
       "command": "uvx",
-      "args": ["checkleaked-spotify-mcp"],
+      "args": ["--from", "git+https://github.com/eduair94/spotify-data-mcp@v0.1.1", "checkleaked-spotify-mcp"],
       "env": {
         "SPOTIFY_API_KEY": "${input:spotify-api-key}"
       }
@@ -167,8 +168,9 @@ Add to `.vscode/mcp.json`. VS Code asks for the key once and stores it securely:
 
 ### Any other MCP client
 
-Run `uvx checkleaked-spotify-mcp` (stdio transport) with `SPOTIFY_API_KEY` in its
-environment. Without `uvx`: `pip install checkleaked-spotify-mcp`, then run
+Run `uvx --from git+https://github.com/eduair94/spotify-data-mcp@v0.1.1 checkleaked-spotify-mcp`
+(stdio transport) with `SPOTIFY_API_KEY` in its environment. Without `uvx`:
+`pip install git+https://github.com/eduair94/spotify-data-mcp@v0.1.1`, then run
 `checkleaked-spotify-mcp` (or `python -m checkleaked_spotify_mcp`).
 
 ### Docker
@@ -182,6 +184,26 @@ docker run -i --rm -e SPOTIFY_API_KEY=your-api-key ghcr.io/eduair94/spotify-data
 In a client config, use `"command": "docker"` with
 `"args": ["run", "-i", "--rm", "-e", "SPOTIFY_API_KEY", "ghcr.io/eduair94/spotify-data-mcp"]`
 and `SPOTIFY_API_KEY` under `env`. Keep `-i`: the server speaks MCP over stdin and stdout.
+
+### Gemini CLI
+
+```bash
+gemini extensions install https://github.com/eduair94/spotify-data-mcp
+```
+
+It asks for your key and starts the local server with `uvx`.
+
+## Agent Skill
+
+[`skills/spotify-data`](skills/spotify-data) teaches an assistant which tool answers which question and how to report the
+numbers. It is instructions plus one Python file without dependencies, and it reads your key from `SPOTIFY_API_KEY`.
+
+| Where | How |
+| --- | --- |
+| Claude Code | `/plugin install spotify-data --marketplace eduair94/spotify-data-mcp` |
+| Codex, Cursor, Gemini CLI, Copilot | `npx skills add eduair94/spotify-data-mcp` |
+| Claude apps | Upload [spotify-data-skill.zip](https://github.com/eduair94/spotify-data-mcp/releases/download/skill/spotify-data-skill.zip) and allow the host `spotify-proxy.checkleaked.cc` |
+| A terminal | `python3 skills/spotify-data/scripts/spotify-data.py call get_chart country=br` |
 
 ## Configuration
 

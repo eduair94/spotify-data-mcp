@@ -1,5 +1,11 @@
 # Changelog
 
+## Documentation, 2026-12-22
+
+- Fixed: the install commands named a PyPI package that was never published. The local server now installs from this
+  repository's release tag, or runs with Docker. If you installed `checkleaked-spotify-mcp` from PyPI, it was not ours.
+- An Agent Skill, a Claude Code plugin and a Gemini CLI extension.
+
 ## Hosted server, 2026-11-26
 
 - Two hosted-only tools, `get_play_count_history` and `get_artist_history`: daily series from

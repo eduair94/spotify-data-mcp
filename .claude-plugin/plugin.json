@@ -1,0 +1,10 @@
+{
+  "name": "spotify-data",
+  "version": "1.0.0",
+  "description": "Spotify play counts, monthly listeners, charts by country, daily stream history, playlists and ISRC lookup through the unofficial Spotify Data API. Needs a key; the free trial needs no card.",
+  "author": { "name": "CheckLeaked", "url": "https://spotify.checkleaked.cc" },
+  "homepage": "https://spotify.checkleaked.cc/spotify-mcp-server",
+  "repository": "https://github.com/eduair94/spotify-data-mcp",
+  "license": "MIT",
+  "keywords": ["spotify", "play-count", "monthly-listeners", "charts", "music-data", "skill"]
+}
