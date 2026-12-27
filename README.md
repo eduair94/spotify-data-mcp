@@ -20,6 +20,8 @@ A free trial key needs no card. Step-by-step guide:
 claude mcp add --transport http spotify-data https://spotify-proxy.checkleaked.cc/mcp --header "Authorization: Bearer your-api-key"
 # on your machine, with uv
 uvx checkleaked-spotify-mcp
+# on your machine, with Node.js
+npx -y @checkleaked/spotify-api mcp
 # on your machine, with Docker
 docker run -i --rm -e SPOTIFY_API_KEY=your-api-key ghcr.io/eduair94/spotify-data-mcp
 ```
@@ -63,7 +65,7 @@ an isolated environment. Replace `your-api-key` with your key in the snippets be
 
 ### No install: the hosted server (Claude.ai, ChatGPT, any remote MCP client)
 
-The same 12 tools, plus a `fetch` tool for ChatGPT and two daily-history tools, are also hosted at `https://spotify-proxy.checkleaked.cc/mcp` (Streamable
+The same 13 tools, plus a `fetch` tool for ChatGPT and two daily-history tools, are also hosted at `https://spotify-proxy.checkleaked.cc/mcp` (Streamable
 HTTP). It takes any of the keys above: keys from spotify.checkleaked.cc (they start with `sapi_`)
 are spent on the direct API, and any other key on RapidAPI's spotify81 listing, so a RapidAPI
 subscription works too. Add `&provider=direct` or `&provider=rapidapi` to the URL to choose.
@@ -172,6 +174,9 @@ Run `uvx checkleaked-spotify-mcp`
 `pip install checkleaked-spotify-mcp`, then run
 `checkleaked-spotify-mcp` (or `python -m checkleaked_spotify_mcp`).
 
+With Node.js instead of Python, run `npx -y @checkleaked/spotify-api mcp` with the same variable. It connects your app to
+the hosted server, so it always has the newest tools.
+
 ### Docker
 
 The same server is published as a container image (linux/amd64 and linux/arm64):
@@ -234,6 +239,7 @@ All tools are read-only. Every id parameter accepts a bare id, a `spotify:` URI 
 | `get_playlist` | Name, owner, followers, description and up to 100 tracks per page with play counts | 100 tracks | 2 on the first page, then 1 |
 | `get_chart` | Top 200, viral, top artists or top albums for a country (daily or weekly, latest or by date), optional play counts | up to 200 entries | 1 |
 | `isrc_lookup` | Spotify tracks for an ISRC | 1 ISRC | 1 |
+| `get_usage` | Requests left on your key, when it ends, how long the balance lasts, requests per day and endpoint | - | free |
 
 **Hosted server only** (not in this package yet): two daily-history tools over the API's
 `/history` endpoints, collected once a day since 2026-11-26 for every track and artist on the

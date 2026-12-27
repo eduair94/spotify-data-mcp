@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 - 2026-12-27
+
+- `get_usage`: requests left, when the key ends, how long the balance lasts and the requests per day and endpoint. It is
+  free. For keys from spotify.checkleaked.cc; RapidAPI shows the usage of its own keys.
+- The server also runs with Node.js: `npx -y @checkleaked/spotify-api mcp`.
+
 ## 0.1.2 - 2026-12-22
 
 - First release on PyPI: `uvx checkleaked-spotify-mcp` or `pip install checkleaked-spotify-mcp`. The server and its tools

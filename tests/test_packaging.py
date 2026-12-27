@@ -20,10 +20,11 @@ def test_versions_match():
     version = _pyproject_version()
     assert checkleaked_spotify_mcp.__version__ == version
     assert manifest["version"] == version
-    # Only what release.yml really publishes.
+    # What release.yml publishes, and the npm client whose `mcp` command connects to the hosted server.
     packages = [(p["registryType"], p["identifier"], p.get("version")) for p in manifest["packages"]]
     assert packages == [
         ("pypi", "checkleaked-spotify-mcp", version),
+        ("npm", "@checkleaked/spotify-api", "2.2.0"),
         ("oci", f"ghcr.io/eduair94/spotify-data-mcp:{version}", None),
     ]
 

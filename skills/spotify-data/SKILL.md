@@ -44,6 +44,7 @@ Ids, `spotify:` URIs and `open.spotify.com` links all work. Lists are comma sepa
 | Streams gained per day | `get_play_count_history tracks=ID days=30` |
 | Monthly listeners per day | `get_artist_history artists=ID days=30` |
 | The Spotify song of an ISRC | `isrc_lookup isrc=USUG11904206` |
+| Requests left on the key and its usage (free) | `get_usage days=30` |
 
 ## 2. Key and cost
 

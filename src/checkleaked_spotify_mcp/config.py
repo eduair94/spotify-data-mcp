@@ -15,6 +15,7 @@ from typing import Mapping, Optional
 TRIAL_URL = "https://spotify.checkleaked.cc/pricing#trial"
 RAPIDAPI_URL = "https://rapidapi.com/airaudoeduardo/api/spotify81"
 RAPIDAPI_PRICING_URL = "https://rapidapi.com/airaudoeduardo/api/spotify81/pricing"
+RAPIDAPI_USAGE_URL = "https://rapidapi.com/developer/analytics"
 PRICING_URL = "https://spotify.checkleaked.cc/pricing"
 STATUS_URL = "https://spotify.checkleaked.cc/status"
 

@@ -18,7 +18,7 @@ from spotify_api_sdk import SpotifyApiClient, SpotifyApiError
 from spotify_api_sdk import __version__ as sdk_version
 
 from . import __version__, shape
-from .config import Settings, load_settings
+from .config import RAPIDAPI_USAGE_URL, Settings, load_settings
 from .errors import to_tool_error
 from .ids import parse_country, parse_id, parse_ids, parse_isrc
 
@@ -38,7 +38,7 @@ search, albums, playlists, ISRC lookup, and genres / moods / BPM.
 - Every tool accepts Spotify ids, spotify: URIs and open.spotify.com URLs. With only a \
 name, call `search` first to get the id.
 - Each call spends one request of the user's API key (get_playlist spends two on its first \
-page), so pass up to 50 ids in one call instead of one call per item.
+page; get_usage is free), so pass up to 50 ids in one call instead of one call per item.
 - Spotify shows a play count of 0 for tracks with fewer than 1,000 plays.
 - Unofficial: not affiliated with or endorsed by Spotify."""
 
@@ -387,6 +387,23 @@ def create_server(settings: Optional[Settings] = None, *, session: Any = None) -
         if not result.get("tracks"):
             raise ToolError(missing)
         return {"isrc": code, **result}
+
+    # ─── your key ────────────────────────────────────────────────────────────
+
+    @tool(
+        "get_usage",
+        "Balance and usage of your key",
+        "Free: it takes nothing from the balance. Requests left, when the key ends, how long the "
+        "balance lasts at the present pace, and the requests per day and endpoint. It also answers "
+        "for a key that ended or is used up. Use it before a large job, or when the user asks how "
+        "much of the plan is left.",
+    )
+    def get_usage(
+        days: Annotated[Literal[7, 30, 90], Field(description="Days of usage to show, today included.")] = 30,
+    ) -> Any:
+        if backend.settings.provider == "rapidapi" and not backend.settings.error:
+            raise ToolError(f"This key is from RapidAPI, which shows its usage: {RAPIDAPI_USAGE_URL}")
+        return backend.call(lambda c: c.account.usage(days=days))
 
     return mcp
 

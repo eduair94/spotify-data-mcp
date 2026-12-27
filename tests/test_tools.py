@@ -20,6 +20,7 @@ EXPECTED_TOOLS = {
     "get_playlist",
     "get_chart",
     "isrc_lookup",
+    "get_usage",
 }
 # Endpoints this server must never reach (copyright and cost).
 FORBIDDEN_PATH_PARTS = ("lyrics", "download", "webhook", "tracking", "/ai/", "snapshot")
@@ -352,4 +353,17 @@ def test_related_artists_accepts_an_unwrapped_payload():
 def test_blank_search_query():
     server, session = make_server()
     assert call_error(server, "search", {"query": "   "}) == "The search query is empty."
+    assert session.calls == []
+
+
+def test_get_usage_asks_the_free_endpoint_with_the_period():
+    usage = {"active": True, "requests": {"left": 480, "total": 500}}
+    server, session = make_server({"/usage": ok(usage)}, env={"SPOTIFY_API_KEY": "k", "SPOTIFY_API_PROVIDER": "direct"})
+    assert call(server, "get_usage", {"days": 7}) == usage
+    assert [(c["path"], c["query"]) for c in session.calls] == [("/usage", {"days": "7"})]
+
+
+def test_get_usage_with_a_rapidapi_key_says_where_to_look():
+    server, session = make_server()
+    assert "rapidapi.com/developer" in call_error(server, "get_usage", {})
     assert session.calls == []
