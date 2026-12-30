@@ -56,6 +56,9 @@ Keys issued by spotify.checkleaked.cc (they start with `sapi_`) are sent to the 
 automatically; any other key is treated as a RapidAPI key. Set `SPOTIFY_API_PROVIDER` only
 to override that.
 
+**Or let the assistant do it.** Add the server with no key and ask for something: it can start the free trial for you (you
+give it your email and the code you receive) or open an order that you pay on a web page.
+
 ## 2. Add it to your MCP client
 
 The local server runs with [`uvx`](https://docs.astral.sh/uv/) (part of `uv`; see the
@@ -65,7 +68,7 @@ an isolated environment. Replace `your-api-key` with your key in the snippets be
 
 ### No install: the hosted server (Claude.ai, ChatGPT, any remote MCP client)
 
-The same 13 tools, plus a `fetch` tool for ChatGPT and two daily-history tools, are also hosted at `https://spotify-proxy.checkleaked.cc/mcp` (Streamable
+The same 18 tools, plus a `fetch` tool for ChatGPT and two daily-history tools, are also hosted at `https://spotify-proxy.checkleaked.cc/mcp` (Streamable
 HTTP). It takes any of the keys above: keys from spotify.checkleaked.cc (they start with `sapi_`)
 are spent on the direct API, and any other key on RapidAPI's spotify81 listing, so a RapidAPI
 subscription works too. Add `&provider=direct` or `&provider=rapidapi` to the URL to choose.
@@ -217,12 +220,13 @@ numbers. It is instructions plus one Python file without dependencies, and it re
 | `SPOTIFY_API_PROVIDER` | no | `rapidapi` (RapidAPI `spotify81.p.rapidapi.com`) or `direct` (`https://spotify-proxy.checkleaked.cc/spotify-data`). Default: detected from the key. |
 | `SPOTIFY_API_BASE` | no | Override the base URL of the chosen provider. |
 
-Without a key the server still starts, and every tool answers with an error that says where
-to get a free key, so you can see what is wrong from inside your chat.
+Without a key the server still starts, and every data tool answers with an error that says how
+to get a free key, from inside your chat too. A key obtained in the chat is used until the server
+stops: set the one from the mail as `SPOTIFY_API_KEY` to keep it.
 
 ## Tools
 
-All tools are read-only. Every id parameter accepts a bare id, a `spotify:` URI or an
+The data tools are read-only. Every id parameter accepts a bare id, a `spotify:` URI or an
 `open.spotify.com` URL (with or without `/intl-xx/` and `?si=`).
 
 | Tool | What it returns | Batch | Requests |
@@ -240,6 +244,16 @@ All tools are read-only. Every id parameter accepts a bare id, a `spotify:` URI 
 | `get_chart` | Top 200, viral, top artists or top albums for a country (daily or weekly, latest or by date), optional play counts | up to 200 entries | 1 |
 | `isrc_lookup` | Spotify tracks for an ISRC | 1 ISRC | 1 |
 | `get_usage` | Requests left on your key, when it ends, how long the balance lasts, requests per day and endpoint | - | free |
+
+With no key, or when its requests run out, these get you going again. They need no key and spend no request:
+
+| Tool | What it does |
+| --- | --- |
+| `start_trial` | Mails you a trial key (500 requests, 7 days, no card) and a 6-digit code |
+| `confirm_trial` | Takes the code; the other tools then run on the trial |
+| `list_plans` | Request packs and prices |
+| `buy_requests` | Opens an order and returns the page where you pay. Nothing is charged until you pay there |
+| `purchase_status` | Whether it is paid; the other tools then use what you bought |
 
 **Hosted server only** (not in this package yet): two daily-history tools over the API's
 `/history` endpoints, collected once a day since 2026-11-26 for every track and artist on the
@@ -262,7 +276,8 @@ so they fit in the model's context. Notes:
 ## Privacy
 
 The server only talks to the API you configure (RapidAPI's `spotify81.p.rapidapi.com` or
-`spotify-proxy.checkleaked.cc`). It sends your key in the `x-rapidapi-key` header, stores
+`spotify-proxy.checkleaked.cc`) and, only for the trial and purchase tools, to the key checkout
+(`spotify-sub.checkleaked.com`), which gets your email and, for a top-up, your direct key; never a RapidAPI key. It sends your key in the `x-rapidapi-key` header, stores
 nothing on disk and has no telemetry. Requests carry a `checkleaked-spotify-mcp/<version>`
 user agent.
 

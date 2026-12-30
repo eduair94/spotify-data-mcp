@@ -30,7 +30,7 @@ def test_client_session(mode):
             return names, ok_result, bad_result, unknown
 
     names, ok_result, bad_result, unknown = anyio.run(run)
-    assert len(names) == 13 and "get_artists_stats" in names
+    assert len(names) == 18 and "get_artists_stats" in names
     assert ok_result.is_error is False
     data = json.loads(ok_result.content[0].text)
     assert [a["name"] for a in data["artists"]] == ["Bad Bunny", "KAROL G"]
@@ -49,6 +49,6 @@ def test_client_session_without_key():
             return listed, result
 
     listed, result = anyio.run(run)
-    assert len(listed.tools) == 13  # the server starts and lists its tools without a key
+    assert len(listed.tools) == 18  # the server starts and lists its tools without a key
     assert result.is_error is True
     assert "https://spotify.checkleaked.cc/pricing#trial" in result.content[0].text

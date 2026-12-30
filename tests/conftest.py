@@ -68,6 +68,7 @@ class FakeSession:
                 "base": f"{parts.scheme}://{parts.netloc}",
                 "path": path,
                 "query": query,
+                "body": json.loads(data) if data else None,
                 "headers": {k.lower(): v for k, v in dict(headers or {}).items()},
             }
         )
@@ -84,7 +85,7 @@ class FakeSession:
 def make_server(routes: Optional[Dict[str, Route]] = None, env: Optional[Dict[str, str]] = None):
     session = FakeSession(routes)
     settings = load_settings({"SPOTIFY_API_KEY": "test-rapidapi-key"} if env is None else env)
-    return create_server(settings, session=session), session
+    return create_server(settings, session=session, poll_seconds=0.01), session
 
 
 def call(server: Any, name: str, arguments: Dict[str, Any]) -> Any:

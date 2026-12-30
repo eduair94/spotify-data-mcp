@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 - 2026-12-30
+
+- A free trial from the conversation: `start_trial` mails the user a key and a 6-digit code, and `confirm_trial` takes the
+  code. The other tools then work at once, without a restart.
+- Buying from the conversation: `list_plans`, `buy_requests` and `purchase_status`. The user only pays, on a web page. With
+  a key from spotify.checkleaked.cc the requests are added to it.
+- The errors for a missing, expired or used-up key say so. The hosted server has the same tools.
+
 ## 0.2.0 - 2026-12-27
 
 - `get_usage`: requests left, when the key ends, how long the balance lasts and the requests per day and endpoint. It is

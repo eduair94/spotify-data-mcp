@@ -10,7 +10,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from spotify_api_sdk import NetworkError, SpotifyApiError
 from spotify_api_sdk import TimeoutError as SdkTimeoutError
 
-from .config import GET_A_KEY, PRICING_URL, RAPIDAPI_PRICING_URL, RAPIDAPI_URL, STATUS_URL, Settings, TRIAL_URL
+from .config import BUY_HERE, GET_A_KEY, PRICING_URL, RAPIDAPI_PRICING_URL, RAPIDAPI_URL, STATUS_URL, Settings, TRIAL_URL
 
 
 def _retry_hint(error: SpotifyApiError) -> str:
@@ -65,7 +65,7 @@ def to_tool_error(error: SpotifyApiError, settings: Settings) -> ToolError:
         if code == "KEY_EXPIRED" or "expired" in lowered:
             return ToolError(
                 f"This API key has expired. Renew it at {PRICING_URL} to reactivate the same key, "
-                f"or start a free trial at {TRIAL_URL}.{tail}"
+                f"or start a free trial at {TRIAL_URL}. {BUY_HERE}{tail}"
             )
         if code == "KEY_REVOKED" or "revoked" in lowered:
             return ToolError(f"This API key has been revoked. {GET_A_KEY}{tail}")
@@ -79,7 +79,7 @@ def to_tool_error(error: SpotifyApiError, settings: Settings) -> ToolError:
         if code == "TRIAL_ROUTE_NOT_INCLUDED":
             text = message or "This endpoint is not included in the free trial key"
             link = "" if PRICING_URL in text else f" Paid keys: {PRICING_URL}."
-            return ToolError(f"{text}.{link}{tail}")
+            return ToolError(f"{text}.{link} {BUY_HERE}{tail}")
         if "not subscribed" in lowered:
             return ToolError(
                 "Your RapidAPI account is not subscribed to the spotify81 API. Subscribe to its "
@@ -94,10 +94,11 @@ def to_tool_error(error: SpotifyApiError, settings: Settings) -> ToolError:
 
     if status == 429:
         if code == "QUOTA_EXCEEDED" or "quota" in lowered:
-            where = RAPIDAPI_PRICING_URL if settings.provider == "rapidapi" else PRICING_URL
+            rapidapi = settings.provider == "rapidapi"
+            where = RAPIDAPI_PRICING_URL if rapidapi else PRICING_URL
             return ToolError(
                 "This API key has used all of its requests (HTTP 429 QUOTA_EXCEEDED). Upgrade or "
-                f"renew it at {where}.{tail}"
+                f"renew it at {where}.{'' if rapidapi else ' ' + BUY_HERE}{tail}"
             )
         return ToolError(
             "Rate limited by the Spotify Data API (HTTP 429): too many requests in a short time."

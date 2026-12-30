@@ -18,6 +18,8 @@ RAPIDAPI_PRICING_URL = "https://rapidapi.com/airaudoeduardo/api/spotify81/pricin
 RAPIDAPI_USAGE_URL = "https://rapidapi.com/developer/analytics"
 PRICING_URL = "https://spotify.checkleaked.cc/pricing"
 STATUS_URL = "https://spotify.checkleaked.cc/status"
+#: Sells the keys, and gives the free trials.
+CHECKOUT_URL = "https://spotify-sub.checkleaked.com"
 
 GET_A_KEY = (
     "Get a key: a free trial (500 requests over 7 days, no card) at "
@@ -25,11 +27,24 @@ GET_A_KEY = (
     f"or a paid key at {PRICING_URL}."
 )
 
+#: For a model whose user has no key, or no requests left (checkout.py).
+TRY_HERE = (
+    "Or start the free trial from this conversation: ask the user for their email, call start_trial, "
+    "then confirm_trial with the code they receive."
+)
+BUY_HERE = (
+    "You can also buy requests for the user, who only pays with PayPal or crypto on a web page: "
+    "call list_plans, then buy_requests."
+)
+
 MISSING_KEY_MESSAGE = (
     "SPOTIFY_API_KEY is not set, so this server cannot call the Spotify Data API. "
     + GET_A_KEY
     + " Then add SPOTIFY_API_KEY to this server's env in your MCP client "
-    "configuration and restart the server."
+    "configuration and restart the server. "
+    + TRY_HERE
+    + " "
+    + BUY_HERE
 )
 
 # Keys issued by spotify.checkleaked.cc: `sapi_<64 hex>` (and UUIDs from older

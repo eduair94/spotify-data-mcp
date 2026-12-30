@@ -21,7 +21,14 @@ EXPECTED_TOOLS = {
     "get_chart",
     "isrc_lookup",
     "get_usage",
+    "list_plans",
+    "buy_requests",
+    "purchase_status",
+    "start_trial",
+    "confirm_trial",
 }
+# They open or confirm something, or change the key in use.
+WRITING_TOOLS = {"buy_requests", "purchase_status", "start_trial", "confirm_trial"}
 # Endpoints this server must never reach (copyright and cost).
 FORBIDDEN_PATH_PARTS = ("lyrics", "download", "webhook", "tracking", "/ai/", "snapshot")
 
@@ -46,7 +53,7 @@ def test_tool_names_and_annotations():
     for tool in tools.values():
         assert tool.description and len(tool.description) > 60
         assert tool.title
-        assert tool.annotations.read_only_hint is True
+        assert tool.annotations.read_only_hint is (tool.name not in WRITING_TOOLS)
         assert tool.annotations.destructive_hint is False
         assert tool.annotations.open_world_hint is True
         assert tool.output_schema is None  # compact JSON text, not duplicated structured content

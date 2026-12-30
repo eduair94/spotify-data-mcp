@@ -18,7 +18,8 @@ from spotify_api_sdk import SpotifyApiClient, SpotifyApiError
 from spotify_api_sdk import __version__ as sdk_version
 
 from . import __version__, shape
-from .config import RAPIDAPI_USAGE_URL, Settings, load_settings
+from .checkout import MAX_WAIT_SECONDS, POLL_SECONDS, Checkout
+from .config import RAPIDAPI_USAGE_URL, Settings, load_settings, looks_like_direct_key
 from .errors import to_tool_error
 from .ids import parse_country, parse_id, parse_ids, parse_isrc
 
@@ -40,6 +41,10 @@ name, call `search` first to get the id.
 - Each call spends one request of the user's API key (get_playlist spends two on its first \
 page; get_usage is free), so pass up to 50 ids in one call instead of one call per item.
 - Spotify shows a play count of 0 for tracks with fewer than 1,000 plays.
+- With no key, you can start a free trial for the user: ask for their email, `start_trial`, then \
+`confirm_trial` with the code they receive.
+- With no key, or when its requests ran out, you can buy for the user, who only pays: `list_plans` \
+(free), agree on a pack and its price with them, `buy_requests` for the payment link, then `purchase_status`.
 - Unofficial: not affiliated with or endorsed by Spotify."""
 
 READ_ONLY = ToolAnnotations(
@@ -48,6 +53,20 @@ READ_ONLY = ToolAnnotations(
     idempotent_hint=True,
     open_world_hint=True,
 )
+
+#: They open or confirm something, so a client may ask its user first.
+WRITES = ToolAnnotations(
+    read_only_hint=False,
+    destructive_hint=False,
+    idempotent_hint=False,
+    open_world_hint=True,
+)
+
+KEEP_THE_KEY = (
+    "For later sessions, the user sets the key from the mail as SPOTIFY_API_KEY in this server's env: "
+    "until then it is lost when the server restarts, and `purchase_status` with the same `purchase` brings it back."
+)
+_PURCHASE_HELP = "The `purchase` value from {tool}."
 
 T = TypeVar("T")
 
@@ -63,6 +82,8 @@ class Backend:
         self._session = session
         self._client: Optional[SpotifyApiClient] = None
         self._lock = threading.Lock()
+        # The user's own setting, which nothing of the conversation replaces.
+        self.configured_key = self.own_key()
 
     def client(self) -> SpotifyApiClient:
         if self.settings.error:
@@ -83,6 +104,22 @@ class Backend:
                     options["session"] = self._session
                 self._client = SpotifyApiClient(self.settings.api_key, **options)
             return self._client
+
+    def own_key(self) -> Optional[str]:
+        """The spotify.checkleaked.cc key in use, which a purchase adds to; never a RapidAPI one."""
+
+        key = self.settings.api_key
+        return key if key and self.settings.provider == "direct" and looks_like_direct_key(key) else None
+
+    def use_key(self, api_key: str) -> None:
+        """Work with this key from now on: a trial or a purchase of this conversation."""
+
+        env = {"SPOTIFY_API_KEY": api_key, "SPOTIFY_API_PROVIDER": "direct"}
+        if self.settings.provider == "direct" and self.settings.base_url:
+            env["SPOTIFY_API_BASE"] = self.settings.base_url
+        with self._lock:
+            self.settings = load_settings(env)
+            self._client = None
 
     def call(self, fn: Callable[[SpotifyApiClient], T], not_found: Optional[str] = None) -> T:
         """Run ``fn`` with the client; ``not_found`` replaces the message of an HTTP 404."""
@@ -120,10 +157,11 @@ def _guard(fn: Callable[..., Any]) -> Callable[..., str]:
     return wrapper
 
 
-def create_server(settings: Optional[Settings] = None, *, session: Any = None) -> MCPServer:
-    """Build the MCP server. ``session`` replaces the SDK's ``requests.Session`` (tests)."""
+def create_server(settings: Optional[Settings] = None, *, session: Any = None, poll_seconds: float = POLL_SECONDS) -> MCPServer:
+    """Build the MCP server. ``session`` replaces every ``requests.Session`` (tests)."""
 
     backend = Backend(settings or load_settings(), session=session)
+    checkout = Checkout(USER_AGENT, session=session, poll_seconds=poll_seconds)
     mcp = MCPServer(
         name="spotify-data",
         title="Spotify Data (CheckLeaked)",
@@ -134,14 +172,14 @@ def create_server(settings: Optional[Settings] = None, *, session: Any = None) -
         log_level="WARNING",
     )
 
-    def tool(name: str, title: str, description: str) -> Callable[[Callable[..., Any]], Any]:
+    def tool(name: str, title: str, description: str, annotations: ToolAnnotations = READ_ONLY) -> Callable[[Callable[..., Any]], Any]:
         def register(fn: Callable[..., Any]) -> Any:
             mcp.add_tool(
                 _guard(fn),
                 name=name,
                 title=title,
                 description=description,
-                annotations=READ_ONLY,
+                annotations=annotations,
                 structured_output=False,
             )
             return fn
@@ -404,6 +442,162 @@ def create_server(settings: Optional[Settings] = None, *, session: Any = None) -
         if backend.settings.provider == "rapidapi" and not backend.settings.error:
             raise ToolError(f"This key is from RapidAPI, which shows its usage: {RAPIDAPI_USAGE_URL}")
         return backend.call(lambda c: c.account.usage(days=days))
+
+    # ─── a trial or a purchase (checkout.py) ─────────────────────────────────
+
+    def start_using(answer: dict, include_key: bool) -> dict:
+        """A confirmed trial or a paid order: the other tools run on its key from now on."""
+
+        own_key = backend.own_key()
+        # Never in place of the key the user configured, only of one that came with this
+        # conversation: a purchase takes over from the trial, and no trial from a purchase.
+        switch = own_key in (None, answer["apiKey"]) or (
+            backend.configured_key is None and answer.get("status") == "paid"
+        )
+        if switch:
+            backend.use_key(answer["apiKey"])
+        return {
+            "status": answer.get("status"),
+            "key_request_limit": answer.get("requests"),
+            "key_expires_at": answer.get("expiresAt"),
+            "next": (
+                "The other tools now use this key: go on with the task." + ("" if answer.get("topUp") else " " + KEEP_THE_KEY)
+                if switch
+                else "This server already works with another key and keeps it. To use this one, the user sets the key from the "
+                "mail as SPOTIFY_API_KEY in this server's env and restarts it."
+            ),
+            **({"api_key": answer["apiKey"]} if include_key else {}),
+        }
+
+    @tool(
+        "list_plans",
+        "Plans and prices",
+        "Free, needs no key. The prepaid request packs and their prices in USD (PayPal or "
+        "crypto), and the free trial. Call it before proposing a purchase to the user.",
+    )
+    def list_plans() -> Any:
+        guide = checkout.guide()
+        own_key = backend.own_key()
+        plans = {name: guide.get(name) for name in ("currency", "payment", "packs", "otherAmounts", "links")}
+        trial = guide.get("freeTrial")
+        if own_key:
+            plans["topUpPrices"] = guide.get("topUpPrices")
+            plans["next"] = (
+                "Tell the user the amount and price; when they agree, call buy_requests. "
+                "The requests are added to the key of this server."
+            )
+        else:
+            if isinstance(trial, dict):
+                # Its HTTP calls are not for this conversation, which has start_trial.
+                plans["freeTrial"] = {k: v for k, v in trial.items() if k != "howTo"}
+                plans["freeTrial"]["how"] = "Ask the user for their email and call start_trial."
+            plans["next"] = (
+                "Tell the user which pack the task needs and its price; when they agree, ask for "
+                "their email and call buy_requests."
+            )
+        return plans
+
+    @tool(
+        "buy_requests",
+        "Buy requests",
+        "Opens an order for API requests and returns a payment link for the user. Nothing is "
+        "charged until the user pays on that page. Call it only after the user agreed to the "
+        "amount and price (see list_plans). The requests are added to the spotify.checkleaked.cc "
+        "key of this server; without one a new key is bought, which the other tools use once "
+        "purchase_status says it is paid.",
+        WRITES,
+    )
+    def buy_requests(
+        requests: Annotated[int, Field(ge=1, description="Amount to buy, one of the packs of list_plans (e.g. 100000).")],
+        email: Annotated[
+            Optional[str],
+            Field(
+                max_length=254,
+                description="The user's own email, asked from them, never guessed: the key is also sent there. "
+                "Required unless this server has its own spotify.checkleaked.cc key.",
+            ),
+        ] = None,
+        pay_with: Annotated[Literal["paypal", "crypto"], Field(description="How the user wants to pay.")] = "paypal",
+    ) -> Any:
+        own_key = backend.own_key()
+        if not email and not own_key:
+            raise ToolError("Ask the user for their email and pass it as `email`: the key and the receipt are sent there.")
+        order = {"requests": requests, "payWith": pay_with}
+        if email:
+            order["email"] = email
+        if own_key:
+            order["apiKey"] = own_key
+        purchase, answer = checkout.open(order)
+        return {
+            "purchase": purchase,
+            **{name: answer.get(name) for name in ("payUrl", "amount", "currency", "priceNote", "requests", "validDays", "payWith") if answer.get(name) is not None},
+            "next": [
+                "If amount is not the price the user agreed to, ask them again first. Then show them the amount and "
+                "payUrl, and ask them to pay there. Never ask for card, PayPal or wallet details.",
+                "Then call purchase_status with `purchase` until it is paid. PayPal takes seconds, crypto a few minutes.",
+                "Keep `purchase` private: it gives access to the key.",
+            ],
+        }
+
+    @tool(
+        "purchase_status",
+        "Purchase status",
+        "Free, needs no key. Whether an order of buy_requests is paid, waiting a little for the "
+        "payment to arrive. Once it is, the other tools use the requests bought.",
+        # Not read-only: a paid order changes the key this server works with.
+        WRITES,
+    )
+    def purchase_status(
+        purchase: Annotated[str, Field(max_length=200, description=_PURCHASE_HELP.format(tool="buy_requests"))],
+        wait_seconds: Annotated[int, Field(ge=0, le=MAX_WAIT_SECONDS, description="How long to wait for the payment before answering.")] = 25,
+        include_key: Annotated[bool, Field(description="Also return the API key, only when the user wants to use it outside this conversation.")] = False,
+    ) -> Any:
+        answer = checkout.status(purchase, wait_seconds)
+        if answer.get("apiKey"):
+            return start_using(answer, include_key)
+        return {name: answer.get(name) for name in ("status", "note", "payUrl") if answer.get(name) is not None}
+
+    @tool(
+        "start_trial",
+        "Start a free trial",
+        "Free, needs no key, no card. For a user without an API key: mails them a trial key and "
+        "a 6-digit code. Then ask the user for the code and call confirm_trial. One trial per person.",
+        WRITES,
+    )
+    def start_trial(
+        email: Annotated[
+            str,
+            Field(min_length=3, max_length=254, description="The user's own email, asked from them, never guessed: the code and the key are sent there."),
+        ],
+    ) -> Any:
+        if backend.own_key():
+            raise ToolError(
+                "This server already has a key, so it needs no trial. get_usage says what is left on it, "
+                "and list_plans what more requests cost."
+            )
+        return {
+            "status": "awaiting_code",
+            "purchase": checkout.open_trial(email),
+            "next": [
+                "Ask the user for the 6-digit code in the mail just sent to them, then call confirm_trial with `purchase` and the code.",
+                "No mail after a few minutes, also not in spam: that address may already have had its trial. "
+                "Do not start another one; offer a pack (list_plans).",
+                "Keep `purchase` private: it gives access to the key.",
+            ],
+        }
+
+    @tool(
+        "confirm_trial",
+        "Confirm a free trial",
+        "Free, needs no key. Takes the 6-digit code the user received by mail after start_trial; "
+        "from then on the other tools run on the trial.",
+        WRITES,
+    )
+    def confirm_trial(
+        purchase: Annotated[str, Field(max_length=200, description=_PURCHASE_HELP.format(tool="start_trial"))],
+        code: Annotated[str, Field(max_length=20, description="The 6-digit code from the mail, as the user tells it.")],
+    ) -> Any:
+        return start_using(checkout.confirm_trial(purchase, code), include_key=False)
 
     return mcp
 

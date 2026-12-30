@@ -3,7 +3,7 @@
   "name": "cc.checkleaked/spotify-data",
   "title": "Spotify Data",
   "description": "Spotify play counts, monthly listeners, charts, artist stats, albums, playlists and ISRC lookup.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "websiteUrl": "https://spotify.checkleaked.cc",
   "repository": {
     "url": "https://github.com/eduair94/spotify-data-mcp",
@@ -13,7 +13,7 @@
     {
       "registryType": "pypi",
       "identifier": "checkleaked-spotify-mcp",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"
@@ -22,7 +22,7 @@
         {
           "name": "SPOTIFY_API_KEY",
           "description": "Your API key: a free trial or paid key from https://spotify.checkleaked.cc/pricing, or a RapidAPI key for spotify81 (free Basic plan).",
-          "isRequired": true,
+          "isRequired": false,
           "isSecret": true,
           "format": "string"
         },
@@ -64,7 +64,7 @@
     },
     {
       "registryType": "oci",
-      "identifier": "ghcr.io/eduair94/spotify-data-mcp:0.2.0",
+      "identifier": "ghcr.io/eduair94/spotify-data-mcp:0.3.0",
       "runtimeHint": "docker",
       "transport": {
         "type": "stdio"
@@ -73,7 +73,7 @@
         {
           "name": "SPOTIFY_API_KEY",
           "description": "Your API key: a free trial or paid key from https://spotify.checkleaked.cc/pricing, or a RapidAPI key for spotify81 (free Basic plan).",
-          "isRequired": true,
+          "isRequired": false,
           "isSecret": true,
           "format": "string"
         },
@@ -98,7 +98,7 @@
         {
           "name": "Authorization",
           "description": "Bearer followed by your API key from https://spotify.checkleaked.cc/pricing (a free trial key works).",
-          "isRequired": true,
+          "isRequired": false,
           "isSecret": true
         }
       ]
